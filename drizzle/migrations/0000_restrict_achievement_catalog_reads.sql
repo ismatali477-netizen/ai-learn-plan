@@ -1,0 +1,1 @@
+ALTER POLICY achievements_read_all ON public.achievements TO authenticated USING ((select auth.uid()) IS NOT NULL);
