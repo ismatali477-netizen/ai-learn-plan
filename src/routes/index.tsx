@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
   BookOpen, Calendar, ListChecks, BarChart3, Clock, RotateCcw, Bell, Timer,
@@ -31,6 +31,16 @@ export const Route = createFileRoute("/")({
 });
 
 function Landing() {
+  const router = useRouter();
+  useEffect(() => {
+    let active = true;
+    // Public visitors still get the same landing page; saved sessions resume work.
+    import("@/integrations/supabase/client").then(async ({ supabase }) => {
+      const { data } = await supabase.auth.getSession();
+      if (active && data.session) await router.navigate({ to: "/dashboard", replace: true });
+    }).catch(() => { /* Keep the public landing page available if auth is offline. */ });
+    return () => { active = false; };
+  }, [router]);
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Nav />

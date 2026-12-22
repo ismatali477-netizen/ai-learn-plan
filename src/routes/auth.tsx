@@ -1,5 +1,5 @@
 import { createFileRoute, useRouter, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { Button } from "@/components/ui/button";
@@ -9,11 +9,11 @@ import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { Sparkles, Loader2, Mail } from "lucide-react";
-import { rememberSession } from "@/lib/auth-session";
+import { getPostLoginPath, rememberSession } from "@/lib/auth-session";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (search: Record<string, unknown>): { redirect?: string } =>
-    typeof search.redirect === "string" ? { redirect: search.redirect } : {},
+    typeof search.redirect === "string" ? { redirect: getPostLoginPath(search.redirect) } : {},
 
   head: () => ({
     meta: [
@@ -36,36 +36,51 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
+  const navigation = useRef<Promise<void> | null>(null);
 
-  const goToApp = () => {
-    const target = redirectTo && redirectTo.startsWith("/") && !redirectTo.startsWith("/auth")
-      ? redirectTo
-      : "/dashboard";
-    return router.navigate({ href: target, replace: true });
-  };
+  const goToApp = useCallback(() => {
+    if (navigation.current) return navigation.current;
+    navigation.current = (async () => {
+      // The broker's success alone is not proof that this app saved the session.
+      const { data, error } = await supabase.auth.getSession();
+      if (error || !data.session) throw new Error("Sign-in session was not established.");
+      rememberSession(data.session);
+      await router.navigate({ href: getPostLoginPath(redirectTo), replace: true });
+    })().finally(() => { navigation.current = null; });
+    return navigation.current;
+  }, [router, redirectTo]);
 
   useEffect(() => {
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     let unsubscribe: (() => void) | undefined;
     try {
       supabase.auth
         .getSession()
         .then(({ data }) => {
-          if (data.session) void goToApp();
+          if (active && data.session) void goToApp().catch(() => {
+            toast.error("Unable to restore your sign-in. Please try again.");
+          });
         })
         .catch(() => { /* ignore — keep the form usable */ });
-      const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
-        if (session) {
+      const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+        if (active && session && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) {
           rememberSession(session);
-          void goToApp();
+          // Navigation reads auth again; wait until the auth notification lock exits.
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            if (active) void goToApp().catch(() => {
+              toast.error("Unable to restore your sign-in. Please try again.");
+            });
+          }, 0);
         }
       });
       unsubscribe = () => sub.subscription.unsubscribe();
     } catch {
       // Never let a client init failure blank the sign-in page.
     }
-    return () => unsubscribe?.();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [router, redirectTo]);
+    return () => { active = false; clearTimeout(timer); unsubscribe?.(); };
+  }, [goToApp]);
 
 
 
@@ -123,18 +138,18 @@ function AuthPage() {
     setLoading(true);
     try {
       const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: `${window.location.origin}/auth`,
+        redirect_uri: `${window.location.origin}/auth?redirect=${encodeURIComponent(getPostLoginPath(redirectTo))}`,
       });
       if (result.error) {
         toast.error(result.error.message || "Google sign-in failed");
         setLoading(false);
         return;
       }
-      if (!result.redirected) {
-        await goToApp();
-      }
+      if (result.redirected) return;
+      await goToApp();
     } catch {
       toast.error("Google sign-in failed. Please try again.");
+    } finally {
       setLoading(false);
     }
   };

@@ -128,16 +128,28 @@ function RootComponent() {
 
   useEffect(() => {
     let mounted = true;
+    let unsubscribe: (() => void) | undefined;
+    const timers = new Set<ReturnType<typeof setTimeout>>();
     import("@/integrations/supabase/client").then(({ supabase }) => {
       const { data } = supabase.auth.onAuthStateChange((event) => {
         if (!mounted) return;
         if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-        router.invalidate();
-        if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
+        const timer = setTimeout(() => {
+          timers.delete(timer);
+          if (!mounted) return;
+          void router.invalidate();
+          if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
+        }, 0);
+        timers.add(timer);
       });
+      unsubscribe = () => data.subscription.unsubscribe();
       if (!mounted) data.subscription.unsubscribe();
-    });
-    return () => { mounted = false; };
+    }).catch(() => { /* Public pages remain available if auth cannot initialize. */ });
+    return () => {
+      mounted = false;
+      unsubscribe?.();
+      timers.forEach(clearTimeout);
+    };
   }, [queryClient, router]);
 
   return (
