@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.17"
+    PostgrestVersion: "17.1"
   }
   public: {
     Tables: {
@@ -26,6 +26,7 @@ export type Database = {
           title: string
           xp_reward: number
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -60,6 +61,7 @@ export type Database = {
           thread_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -100,6 +102,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           course?: string | null
           created_at?: string
@@ -135,6 +138,7 @@ export type Database = {
           page_number: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           chunk_index: number
           content: string
@@ -180,6 +184,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error_message?: string | null
@@ -222,6 +227,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           exam_date: string
@@ -256,7 +262,7 @@ export type Database = {
       }
       generated_content: {
         Row: {
-          content: Json
+          content: NonNullable<Json>
           created_at: string
           id: string
           kind: string
@@ -265,8 +271,9 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          content: Json
+          content: NonNullable<Json>
           created_at?: string
           id?: string
           kind: string
@@ -276,7 +283,7 @@ export type Database = {
           user_id: string
         }
         Update: {
-          content?: Json
+          content?: NonNullable<Json>
           created_at?: string
           id?: string
           kind?: string
@@ -306,6 +313,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -347,6 +355,7 @@ export type Database = {
           updated_at: string
           xp: number
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           course?: string | null
@@ -398,6 +407,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ai_meta?: Json | null
           created_at?: string
@@ -436,6 +446,7 @@ export type Database = {
           task_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           duration_minutes?: number
@@ -492,6 +503,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string
@@ -559,6 +571,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           color?: string
           created_at?: string
@@ -588,6 +601,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           achievement_id: string
           earned_at?: string
@@ -617,20 +631,21 @@ export type Database = {
           pomodoro_break_minutes: number
           pomodoro_long_break_minutes: number
           pomodoro_work_minutes: number
-          preferred_days: Json
+          preferred_days: NonNullable<Json>
           preferred_end_hour: number
           preferred_start_hour: number
           theme: string
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           notifications_enabled?: boolean
           pomodoro_break_minutes?: number
           pomodoro_long_break_minutes?: number
           pomodoro_work_minutes?: number
-          preferred_days?: Json
+          preferred_days?: NonNullable<Json>
           preferred_end_hour?: number
           preferred_start_hour?: number
           theme?: string
@@ -643,7 +658,7 @@ export type Database = {
           pomodoro_break_minutes?: number
           pomodoro_long_break_minutes?: number
           pomodoro_work_minutes?: number
-          preferred_days?: Json
+          preferred_days?: NonNullable<Json>
           preferred_end_hour?: number
           preferred_start_hour?: number
           theme?: string
